@@ -846,9 +846,9 @@
             h('div', { class: 'cmptx' },
               up ? h('span', { class: 'chip bad up' }, t('opt_upgrade')) : null,
               h('b', null, L(o, 'title')),
-              up ? h('div', { class: 'oextra' }, o.extra) : null,
+              up ? h('div', { class: 'oextra' }, clientEnglish(o.extra)) : null,
               o.price != null ? h('div', { class: 'oprice' }, h('b', null, money(o.price))) : null,
-              o.note ? h('small', null, rich(o.note)) : null,
+              o.note ? h('small', null, rich(clientEnglish(o.note))) : null,
               o.reference ? h('span', { class: 'chip mut' }, t('opt_ref'))
                 : picked ? h('span', { class: 'chip ok' }, t('opt_picked'))
                 : h('button', { class: 'btn sm wide', type: 'button', onclick: function (e) {
