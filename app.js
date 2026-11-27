@@ -209,6 +209,15 @@
     }
     return row ? row[field] : '';
   }
+  function clientEnglish(value) {
+    const s = String(value == null ? '' : value);
+    const spanish = /(?:[áéíóúñ]|\\b(?:pendiente|comprado|terminado|jornada|instalar|instalación|repisas|ducha|baño|escombros|gabinetes|lijado|molduras|entrega|esquina|seleccionado|ventilador|lavamanos|materiales|revisión|aprobación)\\b)/i;
+    if (lang === 'en' && spanish.test(s)) {
+      console.warn('Client content awaiting English translation');
+      return 'Translation pending';
+    }
+    return s;
+  }
   function translateChoice(value) {
     return String(value || '')
       .replace(/Fregadero fireclay/gi, 'Fireclay sink')
@@ -273,10 +282,9 @@
     return e;
   }
   function langToggle() {
-    function set(l) { lang = l; localStorage.setItem('pc_lang', l); start(); }
-    return h('div', { class: 'lang' },
-      h('button', { type: 'button', class: lang === 'es' ? 'on' : '', onclick: function () { set('es'); } }, 'ES'),
-      h('button', { type: 'button', class: lang === 'en' ? 'on' : '', onclick: function () { set('en'); } }, 'EN'));
+    /* Client portal is English-only; employee portal keeps its own language settings. */
+    lang = 'en';
+    return h('div', { class: 'lang' }, h('span', { class: 'on', 'aria-label': 'English' }, 'EN'));
   }
   function modal(title, body) {
     var box = h('div', { class: 'mbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': title });
@@ -613,8 +621,8 @@
             up ? h('span', { class: 'chip bad up' }, t('opt_upgrade')) : null,
             h('b', null, L(o, 'title')),
             o.from_client ? h('span', { class: 'chip gold' }, t('opt_mine')) : null,
-            up ? h('div', { class: 'oextra' }, o.extra) : null,
-            o.note ? h('small', null, rich(o.note)) : null,
+            up ? h('div', { class: 'oextra' }, clientEnglish(o.extra)) : null,
+            o.note ? h('small', null, rich(clientEnglish(o.note))) : null,
             priceTag(o),
             o.palette && o.choice
               ? h('div', { class: 'ochoice' },
@@ -919,7 +927,7 @@
         h('div', { class: 'tx' },
           h('b', null, L(s, 'title')),
           bits.length ? h('small', null, bits.join(' · ')) : null,
-          s.choice ? h('p', { class: 'mine' }, t('sel_your') + ': ' + (lang === 'en' ? translateChoice(s.choice) : s.choice)) : null),
+          s.choice ? h('p', { class: 'mine' }, t('sel_your') + ': ' + clientEnglish(translateChoice(s.choice))) : null),
         h('div', { class: 'ra' },
           /* El plazo solo importa mientras falte escoger. Después estorba. */
           isLater ? h('span', { class: 'chip mut' }, t('sel_soon'))
