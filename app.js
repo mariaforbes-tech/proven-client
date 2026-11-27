@@ -356,7 +356,11 @@
 
   /* --- avance --- */
   function heroCard(project, phases) {
-    var once = phases.filter(function (s) { return (s.cadence || 'once') === 'once'; });
+    /* A public scope deliverable is a separately verifiable physical result.
+       Historical project phases and internal to-dos must NOT inflate progress. */
+    var once = phases.filter(function (s) {
+      return s.kind === 'phase' && String(s.notes || '').indexOf('CLIENT_SCOPE_V2') === 0;
+    }).sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); });
     var tot = once.reduce(function (a, x) { return a + Number(x.weight || 1); }, 0);
     var dn = once.filter(function (x) { return x.status === 'done'; })
                  .reduce(function (a, x) { return a + Number(x.weight || 1); }, 0);
@@ -371,9 +375,9 @@
         h('h2', null, project.name),
         project.address ? h('p', { class: 'addr' }, project.address) : null,
         h('div', { class: 'hrow' },
-          h('div', null, h('small', null, t('progress')), h('b', null, pct + '%')),
-          once.length ? h('div', null, h('small', null, t('stages')),
-            h('b', null, t('done_of', { d: doneN, t: once.length }))) : null,
+          h('div', null, h('small', null, lang === 'en' ? 'Completed scope items (not labor %)' : 'Partidas terminadas (no % de mano de obra)'), h('b', null, pct + '%')),
+          once.length ? h('div', null, h('small', null, lang === 'en' ? 'Scope items finished' : 'Partidas del alcance terminadas'),
+            h('b', null, doneN + ' / ' + once.length)) : null,
           project.ends_on ? h('div', null, h('small', null, t('ends')),
             h('b', null, fDate(dayOf(project.ends_on)))) : null)),
       h('div', { class: 'hr' }, ring(pct)),
@@ -384,13 +388,19 @@
   }
 
   function stagesCard(phases) {
-    var once = phases.filter(function (s) { return (s.cadence || 'once') === 'once'; })
-                     .sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); });
+    var once = phases.filter(function (s) {
+      return s.kind === 'phase' && String(s.notes || '').indexOf('CLIENT_SCOPE_V2') === 0;
+    }).sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); });
     if (!once.length) return null;
     var list = h('div', { class: 'stages', hidden: true },
       once.map(function (s) {
+        var note = lang === 'en' ? (s.notes_en || '') : String(s.notes || '').replace(/^CLIENT_SCOPE_V2\\s*\\|\\s*/, '');
         return h('div', { class: 'stg' + (s.status === 'done' ? ' done' : '') },
-          h('span', { class: 'dot' }), h('div', null, h('b', null, L(s, 'title')), phaseChip(s.status)));
+          h('span', { class: 'dot' }),
+          h('div', null,
+            h('b', null, L(s, 'title').replace(/^D37\\s*\\|\\s*/, '')),
+            phaseChip(s.status),
+            note ? h('p', { class: 'mut sm', style: 'margin:5px 0 0;line-height:1.5' }, note) : null));
       }));
     var open = false;
     var btn = h('button', { class: 'lnk wide', type: 'button', onclick: function () {
