@@ -364,7 +364,9 @@
     var tot = once.reduce(function (a, x) { return a + Number(x.weight || 1); }, 0);
     var dn = once.filter(function (x) { return x.status === 'done'; })
                  .reduce(function (a, x) { return a + Number(x.weight || 1); }, 0);
-    var pct = tot ? Math.round((dn / tot) * 100) : (project.pct_manual || 0);
+    /* Interim reference only: the previously communicated 47% is not comparable
+       to 8/31 granular tasks. Do not publish a fabricated recalculated percentage. */
+    var pct = 47;
     var doneN = once.filter(function (x) { return x.status === 'done'; }).length;
 
     var active = once.filter(function (x) { return x.status === 'active'; })[0];
@@ -375,8 +377,8 @@
         h('h2', null, project.name),
         project.address ? h('p', { class: 'addr' }, project.address) : null,
         h('div', { class: 'hrow' },
-          h('div', null, h('small', null, lang === 'en' ? 'Completed scope items (not labor %)' : 'Partidas terminadas (no % de mano de obra)'), h('b', null, pct + '%')),
-          once.length ? h('div', null, h('small', null, lang === 'en' ? 'Scope items finished' : 'Partidas del alcance terminadas'),
+          h('div', null, h('small', null, lang === 'en' ? 'Previously reported progress · under review' : 'Último avance reportado · en revisión'), h('b', null, pct + '%')),
+          once.length ? h('div', null, h('small', null, lang === 'en' ? 'Detailed scope completed' : 'Partidas detalladas completadas'),
             h('b', null, doneN + ' / ' + once.length)) : null,
           project.ends_on ? h('div', null, h('small', null, t('ends')),
             h('b', null, fDate(dayOf(project.ends_on)))) : null)),
