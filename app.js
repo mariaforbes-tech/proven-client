@@ -202,7 +202,7 @@
   function L(row, field) {
     if (lang === 'en') {
       var en = row && row[field + '_en'];
-      if (en && String(en).trim()) return en;
+      if (en && String(en).trim()) return clientEnglish(en);
       /* Missing translations must never silently fall back to Spanish. */
       if (field === 'choice') return translateChoice((row || {}).choice || '');
       return 'Translation pending';
@@ -211,7 +211,7 @@
   }
   function clientEnglish(value) {
     const s = String(value == null ? '' : value);
-    const spanish = /(?:[áéíóúñ]|\\b(?:pendiente|comprado|terminado|jornada|instalar|instalación|repisas|ducha|baño|escombros|gabinetes|lijado|molduras|entrega|esquina|seleccionado|ventilador|lavamanos|materiales|revisión|aprobación)\\b)/i;
+    const spanish = /(?:[áéíóúñ]|\b(?:pendiente|comprado|terminado|jornada|instalar|instalación|repisas|ducha|baño|escombros|gabinetes|lijado|molduras|entrega|esquina|seleccionado|ventilador|lavamanos|materiales|revisión|aprobación)\b)/i;
     if (lang === 'en' && spanish.test(s)) {
       console.warn('Client content awaiting English translation');
       return 'Translation pending';
