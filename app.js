@@ -919,7 +919,7 @@
         h('div', { class: 'tx' },
           h('b', null, L(s, 'title')),
           bits.length ? h('small', null, bits.join(' · ')) : null,
-          s.choice ? h('p', { class: 'mine' }, t('sel_your') + ': ' + s.choice) : null),
+          s.choice ? h('p', { class: 'mine' }, t('sel_your') + ': ' + (lang === 'en' ? translateChoice(s.choice) : s.choice)) : null),
         h('div', { class: 'ra' },
           /* El plazo solo importa mientras falte escoger. Después estorba. */
           isLater ? h('span', { class: 'chip mut' }, t('sel_soon'))
