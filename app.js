@@ -357,12 +357,12 @@
   /* --- D37: paquetes ponderados y calendario. Puntos solo en portal interno. ---
      Las filas legacy y las subtareas no participan dos veces del avance. */
   function modelPoints(items) {
-    var arr = items.filter(function (x) { return String(x.notes || '').indexOf('POINTS_V1|') === 0; })
+    var arr = items.filter(function (x) { return String(x.notes || '').indexOf('PUBLIC_PROGRESS_V1|') === 0; })
       .sort(function (a, b) { return Number(a.sort || 0) - Number(b.sort || 0); });
     return arr.map(function (x) {
       var m = {};
-      try { m = JSON.parse(String(x.notes).slice('POINTS_V1|'.length)); } catch (e) {}
-      return { row: x, points: Number(x.weight || 0), earned: Number(m.earned || 0),
+      try { m = JSON.parse(String(x.notes).slice('PUBLIC_PROGRESS_V1|'.length)); } catch (e) {}
+      return { row: x, pct: Number(m.pct || 0), overall: Number(m.overall_pct || 0),
         provisional: !!m.provisional, subscopes: m.subscopes || [] };
     });
   }
@@ -375,16 +375,14 @@
   }
   function heroCard(project, phases) {
     var packages = modelPoints(phases);
-    var total = packages.reduce(function (a,p) { return a + p.points; }, 0);
-    var earned = packages.reduce(function (a,p) { return a + p.earned; }, 0);
-    var pct = total ? Math.round(100 * earned / total) : 0;
-    var complete = packages.filter(function(p) { return p.earned >= p.points; }).length;
+    var pct = packages.length ? packages[0].overall : 0;
+    var complete = packages.filter(function(p) { return p.pct === 100; }).length;
     if (!packages.length) {
       return h('section', { class:'hero' }, h('h2', null, project.name),
         h('p', null, project.address || ''), h('small', null, t('progress')),
         h('b', null, (project.pct_manual || 0) + '%'));
     }
-    var active = packages.find(function (p) { return p.earned > 0 && p.earned < p.points; });
+    var active = packages.find(function (p) { return p.pct > 0 && p.pct < 100; });
     return h('section', { class: 'hero' },
       h('div', { class:'hl' }, h('h2', null, project.name),
         project.address ? h('p', {class:'addr'}, project.address) : null,
@@ -404,15 +402,15 @@
     var packages = modelPoints(phases);
     if (!packages.length) return null;
     var rows = packages.map(function (p) {
-      var pct = p.points ? Math.round(100 * p.earned / p.points) : 0;
+      var pct = p.pct;
       var lines = p.subscopes.map(function (a) {
-        var sp = Number(a.points) ? Math.round(Number(a.earned || 0)*100/Number(a.points)) : 0;
+        var sp = Number(a.pct || 0);
         return h('div',{style:'display:flex;gap:9px;justify-content:space-between;margin:6px 0;font-size:12px'},
           h('span',null,a.title),h('b',null,sp+'%'));
       });
       return h('div',{class:'stg',style:'display:block;padding:12px 0'},
         h('div',{style:'display:flex;justify-content:space-between;gap:12px;align-items:center'},
-          h('b',null,L(p.row,'title').replace(/^D37PM\s*\|\s*/,'')),
+          h('b',null,L(p.row,'title').replace(/^D37PUBLIC\s*\|\s*/,'')),
           h('b',null,pct + '%')),
         h('div',{style:'height:6px;background:#e6e9eb;border-radius:9px;margin:7px 0;overflow:hidden'},
           h('div',{style:'background:#af8734;height:100%;width:'+pct+'%'})),
