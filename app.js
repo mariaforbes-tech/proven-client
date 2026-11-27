@@ -354,61 +354,94 @@
     return { txt: t('sel_days', { n: n }), hot: n <= 7 };
   }
 
-  /* --- avance --- */
-  function heroCard(project, phases) {
-    /* A public scope deliverable is a separately verifiable physical result.
-       Historical project phases and internal to-dos must NOT inflate progress. */
-    var once = phases.filter(function (s) {
-      return s.kind === 'phase' && String(s.notes || '').indexOf('CLIENT_SCOPE_V2') === 0;
-    }).sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); });
-    var tot = once.reduce(function (a, x) { return a + Number(x.weight || 1); }, 0);
-    var dn = once.filter(function (x) { return x.status === 'done'; })
-                 .reduce(function (a, x) { return a + Number(x.weight || 1); }, 0);
-    /* Interim reference only: the previously communicated 47% is not comparable
-       to 8/31 granular tasks. Do not publish a fabricated recalculated percentage. */
-    var pct = 47;
-    var doneN = once.filter(function (x) { return x.status === 'done'; }).length;
-
-    var active = once.filter(function (x) { return x.status === 'active'; })[0];
-    var next = once.filter(function (x) { return x.status !== 'done' && x.status !== 'active'; })[0];
-
-    return h('section', { class: 'hero' },
-      h('div', { class: 'hl' },
-        h('h2', null, project.name),
-        project.address ? h('p', { class: 'addr' }, project.address) : null,
-        h('div', { class: 'hrow' },
-          h('div', null, h('small', null, lang === 'en' ? 'Previously reported progress · under review' : 'Último avance reportado · en revisión'), h('b', null, pct + '%')),
-          once.length ? h('div', null, h('small', null, lang === 'en' ? 'Detailed scope completed' : 'Partidas detalladas completadas'),
-            h('b', null, doneN + ' / ' + once.length)) : null,
-          project.ends_on ? h('div', null, h('small', null, t('ends')),
-            h('b', null, fDate(dayOf(project.ends_on)))) : null)),
-      h('div', { class: 'hr' }, ring(pct)),
-      h('div', { class: 'hnow' },
-        active ? h('div', { class: 'nowit on' }, h('small', null, t('now')), h('b', null, L(active, 'title'))) : null,
-        next ? h('div', { class: 'nowit' }, h('small', null, t('next')), h('b', null, L(next, 'title'))) : null,
-        (!active && !next && once.length) ? h('div', { class: 'nowit on' }, h('b', null, t('finished'))) : null));
+  /* --- D37: paquetes ponderados y calendario. Puntos solo en portal interno. ---
+     Las filas legacy y las subtareas no participan dos veces del avance. */
+  function modelPoints(items) {
+    var arr = items.filter(function (x) { return String(x.notes || '').indexOf('POINTS_V1|') === 0; })
+      .sort(function (a, b) { return Number(a.sort || 0) - Number(b.sort || 0); });
+    return arr.map(function (x) {
+      var m = {};
+      try { m = JSON.parse(String(x.notes).slice('POINTS_V1|'.length)); } catch (e) {}
+      return { row: x, points: Number(x.weight || 0), earned: Number(m.earned || 0),
+        provisional: !!m.provisional, subscopes: m.subscopes || [] };
+    });
   }
-
+  function modelDays(items) {
+    return items.filter(function (x) { return String(x.notes || '').indexOf('SCHEDULE_V1|') === 0; })
+      .map(function (x) {
+        var m = {}; try { m = JSON.parse(String(x.notes).slice('SCHEDULE_V1|'.length)); } catch (e) {}
+        return { row: x, info: m };
+      }).sort(function (a,b) { return String(a.info.date).localeCompare(String(b.info.date)); });
+  }
+  function heroCard(project, phases) {
+    var packages = modelPoints(phases);
+    var total = packages.reduce(function (a,p) { return a + p.points; }, 0);
+    var earned = packages.reduce(function (a,p) { return a + p.earned; }, 0);
+    var pct = total ? Math.round(100 * earned / total) : 0;
+    var complete = packages.filter(function(p) { return p.earned >= p.points; }).length;
+    if (!packages.length) {
+      return h('section', { class:'hero' }, h('h2', null, project.name),
+        h('p', null, project.address || ''), h('small', null, t('progress')),
+        h('b', null, (project.pct_manual || 0) + '%'));
+    }
+    var active = packages.find(function (p) { return p.earned > 0 && p.earned < p.points; });
+    return h('section', { class: 'hero' },
+      h('div', { class:'hl' }, h('h2', null, project.name),
+        project.address ? h('p', {class:'addr'}, project.address) : null,
+        h('div', {class:'hrow'},
+          h('div', null, h('small',null, lang === 'en' ? 'Estimated project progress' : 'Avance estimado del proyecto'),
+            h('b',null,pct + '%')),
+          h('div',null,h('small',null,lang === 'en' ? 'Work packages' : 'Paquetes de trabajo'),
+            h('b',null,complete + ' / ' + packages.length)),
+          project.ends_on ? h('div',null,h('small',null,t('ends')),h('b',null,fDate(dayOf(project.ends_on)))) : null)),
+      h('div', {class:'hr'},ring(pct)),
+      h('div', {class:'hnow'},
+        h('div',{class:'nowit on'},h('small',null,lang === 'en' ? 'Progress model' : 'Modelo de avance'),
+          h('b',null,lang === 'en' ? 'Provisional weighting · Nov 27' : 'Ponderación provisional · 27 nov')),
+        active ? h('div',{class:'nowit'},h('small',null,t('now')),h('b',null,L(active.row,'title'))) : null));
+  }
   function stagesCard(phases) {
-    var once = phases.filter(function (s) {
-      return s.kind === 'phase' && String(s.notes || '').indexOf('CLIENT_SCOPE_V2') === 0;
-    }).sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); });
-    if (!once.length) return null;
-    var list = h('div', { class: 'stages', hidden: true },
-      once.map(function (s) {
-        var note = lang === 'en' ? (s.notes_en || '') : String(s.notes || '').replace(/^CLIENT_SCOPE_V2\s*\|\s*/, '');
-        return h('div', { class: 'stg' + (s.status === 'done' ? ' done' : '') },
-          h('span', { class: 'dot' }),
-          h('div', null,
-            h('b', null, L(s, 'title').replace(/^D37\s*\|\s*/, '')),
-            phaseChip(s.status),
-            note ? h('p', { class: 'mut sm', style: 'margin:5px 0 0;line-height:1.5' }, note) : null));
-      }));
-    var open = false;
-    var btn = h('button', { class: 'lnk wide', type: 'button', onclick: function () {
-      open = !open; list.hidden = !open; btn.textContent = open ? t('hide_all') : t('show_all');
-    } }, t('show_all'));
-    return h('section', { class: 'card' }, btn, list);
+    var packages = modelPoints(phases);
+    if (!packages.length) return null;
+    var rows = packages.map(function (p) {
+      var pct = p.points ? Math.round(100 * p.earned / p.points) : 0;
+      var lines = p.subscopes.map(function (a) {
+        var sp = Number(a.points) ? Math.round(Number(a.earned || 0)*100/Number(a.points)) : 0;
+        return h('div',{style:'display:flex;gap:9px;justify-content:space-between;margin:6px 0;font-size:12px'},
+          h('span',null,a.title),h('b',null,sp+'%'));
+      });
+      return h('div',{class:'stg',style:'display:block;padding:12px 0'},
+        h('div',{style:'display:flex;justify-content:space-between;gap:12px;align-items:center'},
+          h('b',null,L(p.row,'title').replace(/^D37PM\s*\|\s*/,'')),
+          h('b',null,pct + '%')),
+        h('div',{style:'height:6px;background:#e6e9eb;border-radius:9px;margin:7px 0;overflow:hidden'},
+          h('div',{style:'background:#af8734;height:100%;width:'+pct+'%'})),
+        p.row.notes_en ? h('p',{class:'mut sm',style:'margin:4px 0 8px'},p.row.notes_en):null,
+        h('div',{style:'padding-left:7px'},lines));
+    });
+    var content=h('div',{class:'stages',hidden:true},rows);
+    var open=false;
+    var btn=h('button',{class:'lnk wide',type:'button',onclick:function(){
+      open=!open;content.hidden=!open;btn.textContent=open?t('hide_all'):t('show_all');
+    }},t('show_all'));
+    return h('section',{class:'card'},h('h3',null,lang==='en'?'Work by scope':'Avance por partida'),btn,content);
+  }
+  function scheduleCard(phases) {
+    var days=modelDays(phases);
+    if(!days.length)return null;
+    var content=h('div',{hidden:true},days.map(function(d){
+      return h('div',{class:'stg',style:'display:block;padding:10px 0'},
+        h('b',null,fDate(dayOf(d.info.date),{weekday:'short',month:'short',day:'numeric'})),
+        h('p',{style:'margin:5px 0'},d.info.tasks || ''),
+        h('small',{class:'mut'},(lang==='en'?'Team: ':'Equipo: ')+(d.info.owner||'')),
+        h('p',{class:'mut sm',style:'margin:3px 0'},(lang==='en'?'Depends on: ':'Depende de: ')+(d.info.dependency||'')),
+        h('small',{class:'mut'},d.info.certainty==='proposed'?(lang==='en'?'Proposed schedule':'Fecha propuesta'):(lang==='en'?'Target day':'Día objetivo confirmado')));
+    }));
+    var open=false;
+    var btn=h('button',{class:'lnk wide',type:'button',onclick:function(){
+      open=!open;content.hidden=!open;btn.textContent=open?t('hide_all'):t('show_all');
+    }},t('show_all'));
+    return h('section',{class:'card'},h('h3',null,lang==='en'?'Day-by-day work plan · Nov 30–Dec 18':'Plan día por día · 30 nov–18 dic'),btn,content);
   }
 
   /* --- selecciones --- */
@@ -1172,7 +1205,8 @@
           paymentsCard(pays),
           pendiente ? null : dcard,
           updatesCard(msgs, urls, project, load),
-          stagesCard(phases));
+          stagesCard(phases),
+          scheduleCard(phases));
       });
     }).catch(function (e) {
       console.warn(e);
