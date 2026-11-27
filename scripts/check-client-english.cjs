@@ -43,7 +43,7 @@ async function auditDb() {
     return response.json();
   }
   const scope=await get('scope_items','select=title_en,notes,notes_en&project_id=eq.'+p);
-  const selection=await get('selections','select=id,title_en&project_id=eq.'+p);
+  const selection=await get('selections','select=id,title_en,room_en&project_id=eq.'+p);
   for(const [i,row] of scope.entries()) {
     if(String(row.notes||'').startsWith('PUBLIC_PROGRESS_V1|')) {
       checkLabel('public package '+i,row.title_en);
@@ -57,7 +57,10 @@ async function auditDb() {
       checkLabel('schedule dependency '+i,json.dependency_en);
     }
   }
-  for(const [i,row] of selection.entries())checkLabel('selection '+i,row.title_en);
+  for(const [i,row] of selection.entries()) {
+    checkLabel('selection title '+i,row.title_en);
+    checkLabel('selection room '+i,row.room_en);
+  }
   const options=await get('selection_options','select=selection_id,title_en,note,extra&limit=1000');
   const ids=new Set(selection.map(x=>x.id));
   for(const [i,row] of options.entries())if(ids.has(row.selection_id)) {
