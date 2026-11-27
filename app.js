@@ -394,11 +394,11 @@
     if (!once.length) return null;
     var list = h('div', { class: 'stages', hidden: true },
       once.map(function (s) {
-        var note = lang === 'en' ? (s.notes_en || '') : String(s.notes || '').replace(/^CLIENT_SCOPE_V2\\s*\\|\\s*/, '');
+        var note = lang === 'en' ? (s.notes_en || '') : String(s.notes || '').replace(/^CLIENT_SCOPE_V2\s*\|\s*/, '');
         return h('div', { class: 'stg' + (s.status === 'done' ? ' done' : '') },
           h('span', { class: 'dot' }),
           h('div', null,
-            h('b', null, L(s, 'title').replace(/^D37\\s*\\|\\s*/, '')),
+            h('b', null, L(s, 'title').replace(/^D37\s*\|\s*/, '')),
             phaseChip(s.status),
             note ? h('p', { class: 'mut sm', style: 'margin:5px 0 0;line-height:1.5' }, note) : null));
       }));
