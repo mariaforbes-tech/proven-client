@@ -151,8 +151,9 @@
       sign_keep: 'After you sign, your copy stays right here, with the date and time.',
     }
   };
-  var lang = (localStorage.getItem('pc_lang') || (navigator.language || 'es').slice(0, 2));
-  if (lang !== 'en') lang = 'es';
+  /* Client portal policy: English first. Spanish only after an explicit ES choice.
+     Previous stored Spanish preference is ignored for the client-facing site. */
+  var lang = 'en';
   function t(k, v) {
     var s = (T[lang] && T[lang][k]) || T.es[k] || k;
     if (v) Object.keys(v).forEach(function (n) { s = s.split('{' + n + '}').join(v[n]); });
@@ -200,10 +201,24 @@
      una palabra en español que un espacio en blanco. */
   function L(row, field) {
     if (lang === 'en') {
-      var en = row[field + '_en'];
+      var en = row && row[field + '_en'];
       if (en && String(en).trim()) return en;
+      /* Missing translations must never silently fall back to Spanish. */
+      if (field === 'choice') return translateChoice((row || {}).choice || '');
+      return 'Translation pending';
     }
-    return row[field];
+    return row ? row[field] : '';
+  }
+  function translateChoice(value) {
+    return String(value || '')
+      .replace(/Fregadero fireclay/gi, 'Fireclay sink')
+      .replace(/Manija níquel satinado/gi, 'Satin nickel door handle')
+      .replace(/Puerta corrediza níquel/gi, 'Nickel sliding shower door')
+      .replace(/Vinyl mármol gris/gi, 'Gray marble vinyl')
+      .replace(/Ventilador Sofucor blanco y madera/gi, 'Sofucor white and wood ceiling fan')
+      .replace(/Rejilla dorada trébol/gi, 'Gold cloverleaf grille')
+      .replace(/Mejora ·/gi, 'Upgrade ·')
+      .replace(/Aplique negro/gi, 'Black wall sconce');
   }
 
   /* La foto del celular pesa 4 MB. Se encoge antes de subirla: el cliente
@@ -406,7 +421,7 @@
       var lines = p.subscopes.map(function (a) {
         var sp = Number(a.pct || 0);
         return h('div',{style:'display:flex;gap:9px;justify-content:space-between;margin:6px 0;font-size:12px'},
-          h('span',null,a.title),h('b',null,sp+'%'));
+          h('span',null,a.title_en || a.title),h('b',null,sp+'%'));
       });
       return h('div',{class:'stg',style:'display:block;padding:12px 0'},
         h('div',{style:'display:flex;justify-content:space-between;gap:12px;align-items:center'},
@@ -430,9 +445,9 @@
     var content=h('div',{hidden:true},days.map(function(d){
       return h('div',{class:'stg',style:'display:block;padding:10px 0'},
         h('b',null,fDate(dayOf(d.info.date),{weekday:'short',month:'short',day:'numeric'})),
-        h('p',{style:'margin:5px 0'},d.info.tasks || ''),
-        h('small',{class:'mut'},(lang==='en'?'Team: ':'Equipo: ')+(d.info.owner||'')),
-        h('p',{class:'mut sm',style:'margin:3px 0'},(lang==='en'?'Depends on: ':'Depende de: ')+(d.info.dependency||'')),
+        h('p',{style:'margin:5px 0'},lang==='en'?d.info.tasks_en:d.info.tasks),
+        h('small',{class:'mut'},(lang==='en'?'Team: ':'Equipo: ')+(lang==='en'?d.info.owner_en:d.info.owner)),
+        h('p',{class:'mut sm',style:'margin:3px 0'},(lang==='en'?'Depends on: ':'Depende de: ')+(lang==='en'?d.info.dependency_en:d.info.dependency)),
         h('small',{class:'mut'},d.info.certainty==='proposed'?(lang==='en'?'Proposed schedule':'Fecha propuesta'):(lang==='en'?'Target day':'Día objetivo confirmado')));
     }));
     var open=false;
