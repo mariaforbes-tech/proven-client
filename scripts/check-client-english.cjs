@@ -9,6 +9,8 @@ const errors = [];
 const requirements = [
   ["English client default", /var lang = 'en';/],
   ["No silent Spanish fallback", /return 'Translation pending';/],
+  ["Client-only language control", /Client portal is English-only/],
+  ["Runtime detail translation guard", /rich\(clientEnglish\(o\.note\)\)/],
   ["Public scope localization", /a\.title_en \|\| a\.title/],
   ["Daily work details localized", /d\.info\.tasks_en/],
   ["Daily owners localized", /d\.info\.owner_en/],
@@ -56,9 +58,13 @@ async function auditDb() {
     }
   }
   for(const [i,row] of selection.entries())checkLabel('selection '+i,row.title_en);
-  const options=await get('selection_options','select=selection_id,title_en&limit=1000');
+  const options=await get('selection_options','select=selection_id,title_en,note,extra&limit=1000');
   const ids=new Set(selection.map(x=>x.id));
-  for(const [i,row] of options.entries())if(ids.has(row.selection_id))checkLabel('option '+i,row.title_en);
+  for(const [i,row] of options.entries())if(ids.has(row.selection_id)) {
+    checkLabel('option '+i,row.title_en);
+    if(row.note) checkLabel('option note '+i,row.note);
+    if(row.extra) checkLabel('option extra '+i,row.extra);
+  }
   console.log('Live database language audit inspected '+scope.length+' scope rows, '+selection.length+' selections, and '+options.length+' options.');
 }
 auditDb().then(()=>{
